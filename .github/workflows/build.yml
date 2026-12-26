@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-windows:
-    name: Build with Nuitka
+    name: windows-x64
     runs-on: windows-latest
     timeout-minutes: 30
 
