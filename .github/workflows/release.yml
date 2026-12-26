@@ -67,8 +67,8 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "release_title=Random-Name-Picker v$version" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=RNP_V${version}_win_x64" >> "$GITHUB_OUTPUT"
-          echo "Release version: v$version (RNP_V${version}_win_x64.zip)"
+          echo "artifact_name=RNP_v${version}_win_x64" >> "$GITHUB_OUTPUT"
+          echo "Release version: v$version (RNP_v${version}_win_x64.zip)"
 
   build-windows:
     name: windows-x64

@@ -22,7 +22,7 @@ Artifact 名称为 `RNP_nightly_win_x64`，下载后的压缩包名为 `RNP_nigh
 
 - Release 标签：`v<版本号>`，例如 `v1.3`
 - Release 标题：`Random-Name-Picker v<版本号>`，例如 `Random-Name-Picker v1.3`
-- Release 附件：`RNP_V<版本号>_win_x64.zip`，例如 `RNP_V1.3_win_x64.zip`
+- Release 附件：`RNP_v<版本号>_win_x64.zip`，例如 `RNP_v1.3_win_x64.zip`
 
 版本号规则：
 
