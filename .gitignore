@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Nuitka 构建产物
+out/
+*.build/
+*.dist/
+*.onefile-build/
+
+# IDE
+.idea/
+.vscode/
