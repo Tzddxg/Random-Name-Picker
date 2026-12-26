@@ -14,7 +14,7 @@ root.grid_rowconfigure(4, weight=1)
 #初始化变量
 with open('./student_data.json','r',encoding='utf-8')as f:
     stu_dct = json.loads(f.read()) #用于储存所有学生信息的字典
-stu_random_lst = [] #点名学生列表
+stu_random_lst = list(stu_dct.values()) #点名学生列表
 delete = tkinter.IntVar() #判断自动删除已点学生用的变量
 status_random = 0 #是否正在随机
 num = 1 #点名人数
@@ -62,7 +62,7 @@ def update_ran_num():
 #增加点名人数的函数
 def up_ran_num():
     global num, stu_random_lst
-    if num <= len(stu_random_lst):
+    if num < len(stu_random_lst):
         num += 1
         update_ran_num()
 
@@ -160,7 +160,7 @@ Button(input_frame, text="重置", font=("微软雅黑", 20, "bold"),command=res
 Checkbutton(input_frame, text="自动删除被点名学生",font=("微软雅黑", 30, "bold") ,variable=delete).pack(side='left', padx=(10, 0))
 
 #第三行组件：学生列表（可换行、可滚动）
-student_list_text = create_scrollable_text(2, "学生列表：")
+student_list_text = create_scrollable_text(2, f"学生列表：{' '.join(stu_random_lst)}")
 
 #第四行组件：修改点名人数
 num_frame = Frame(root)
