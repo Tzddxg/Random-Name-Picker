@@ -1,22 +1,35 @@
 # Random-Name-Picker
 一个用Python+Tkinter编写的随机点名小程序
 
-## 使用 GitHub Actions 编译
+## GitHub Actions
 
-推送到 `main` 分支、提交 Pull Request，或在仓库的 **Actions** 页面选择 **Build Windows executable** 并点击 **Run workflow**，GitHub 就会在 Windows 上自动使用 Nuitka 编译。
+仓库包含两个工作流：
 
-Artifact 和 Release 附件都按 `RNP_V<版本号>_win_x64.zip` 命名，例如 `RNP_V1.1_win_x64.zip`；`RNP` 是 Random-Name-Picker 的缩写。构建成功后，在该次运行页面的 **Artifacts** 区域下载压缩包并解压，运行其中的 `main.exe` 即可（`student_data.json` 已一并打包）。
+### nightly
 
-当 `main` 分支构建成功时，工作流还会自动创建 GitHub Release：
+向 `main` 分支推送、提交指向 `main` 的 Pull Request，或手动运行 `nightly` 时，会自动使用 Nuitka 编译并上传 Artifact，不会创建 Release。
 
-- Release 标签：`v<版本号>`，例如 `v1.1`
-- Release 标题：`Random-Name-Picker v<版本号>`，例如 `Random-Name-Picker v1.1`
-- Release 附件：`RNP_V<版本号>_win_x64.zip`，例如 `RNP_V1.1_win_x64.zip`
+Artifact 名称为 `RNP_nightly_win_x64`，下载后的压缩包名为 `RNP_nightly_win_x64.zip`。解压后运行其中的 `main.exe` 即可（`student_data.json` 已一并打包）。
+
+### release
+
+正式发布时，在仓库的 **Actions** 页面选择 `release`，点击 **Run workflow**，选择 `main` 分支，并按需填写：
+
+- `version`：版本号，例如 `1.3` 或 `v1.3`；留空则自动取最新 Release 版本号并将次版本号加 1。
+- `release_notes`：版本介绍，会写入 Release 正文；留空则自动生成 Release Notes。
+
+构建成功后会创建 GitHub Release：
+
+- Release 标签：`v<版本号>`，例如 `v1.3`
+- Release 标题：`Random-Name-Picker v<版本号>`，例如 `Random-Name-Picker v1.3`
+- Release 附件：`RNP_V<版本号>_win_x64.zip`，例如 `RNP_V1.3_win_x64.zip`
 
 版本号规则：
 
-- 直接推送到 `main` 时，自动取最新 Release 的版本号并将次版本号加 1，例如 `v1.0` → `v1.1`。
-- 手动运行工作流时，可在 **Run workflow** 的 `version` 输入框中填写 `1.2` 或 `v1.2` 来指定版本号；留空时同样自动将上一版本号加 0.1。
+- 填写了 `version` 时使用填写的版本号；`1.3` 和 `v1.3` 都可以。
+- 未填写 `version` 时，自动取最新 Release 的版本号并将次版本号加 1，例如 `v1.2` → `v1.3`。
+- 如果对应版本已经存在 Release，则跳过创建。
+- 只有 `main` 分支会创建 Release。
 
 本地编译需要安装构建依赖（以及可用的 C 编译器，Windows 上通常是 Visual Studio C++ 构建工具）：
 
