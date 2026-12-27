@@ -98,7 +98,7 @@ jobs:
 
       - name: Build with package.bat
         shell: cmd
-        run: call package.bat
+        run: call package/package-windows.bat
 
       - name: Copy runtime data into build output
         shell: pwsh
