@@ -147,6 +147,7 @@ jobs:
       - name: Copy runtime data and rename executable
         run: |
           cp student_data.json out/main.dist/student_data.json
+          cp icon.ico out/main.dist/icon.ico
           mv out/main.dist/main.bin out/main.dist/main
           chmod +x out/main.dist/main
 
