@@ -1,2 +1,4 @@
 # 构建期依赖（本地运行 package.bat 或 GitHub Actions 编译时需要）
 nuitka==4.4.3
+pyglet>=1.5
+fonttools>=4.0
