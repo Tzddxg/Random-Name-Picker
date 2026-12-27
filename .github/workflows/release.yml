@@ -24,13 +24,14 @@ concurrency:
 jobs:
   version:
     name: Determine release version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 5
     outputs:
       version: ${{ steps.determine.outputs.version }}
       tag: ${{ steps.determine.outputs.tag }}
       release_title: ${{ steps.determine.outputs.release_title }}
       artifact_name: ${{ steps.determine.outputs.artifact_name }}
+      artifact_name_linux: ${{ steps.determine.outputs.artifact_name_linux }}
     steps:
       - name: Determine version
         id: determine
@@ -68,7 +69,8 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "release_title=Random-Name-Picker v$version" >> "$GITHUB_OUTPUT"
           echo "artifact_name=RNP_v${version}_win_x64" >> "$GITHUB_OUTPUT"
-          echo "Release version: v$version (RNP_v${version}_win_x64.zip)"
+          echo "artifact_name_linux=RNP_v${version}_linux_x64" >> "$GITHUB_OUTPUT"
+          echo "Release version: v$version (RNP_v${version}_win_x64.zip, RNP_v${version}_linux_x64.zip)"
 
   build-windows:
     name: windows-x64
@@ -112,56 +114,132 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  build-linux:
+    name: linux-x64
+    needs: version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      LINUX_ARTIFACT: ${{ needs.version.outputs.artifact_name_linux }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-tk tk-dev patchelf xvfb xauth
+
+      - name: Install build dependencies
+        run: python -m pip install -r requirements-build.txt
+
+      - name: Build with package-linux.sh
+        run: ./package/package-linux.sh
+
+      - name: Copy runtime data and rename executable
+        run: |
+          cp student_data.json out/main.dist/student_data.json
+          mv out/main.dist/main.bin out/main.dist/main
+          chmod +x out/main.dist/main
+
+      - name: Smoke test build output
+        run: |
+          set +e
+          (cd out/main.dist && xvfb-run -a timeout 5s ./main)
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ]; then
+            echo "::error::Smoke test failed: expected the GUI to stay open, got exit code $status"
+            exit 1
+          fi
+          echo "Smoke test passed: the GUI started and stayed open for 5 seconds."
+
+      - name: Create release archive
+        run: tar -C out/main.dist -czf "${LINUX_ARTIFACT}.tar.gz" .
+
+      - name: Upload release build
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.LINUX_ARTIFACT }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+          archive: false
+
   release:
     name: Create GitHub Release
-    needs: [version, build-windows]
+    needs: [version, build-windows, build-linux]
     if: github.ref == 'refs/heads/main'
-    runs-on: windows-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:
       contents: write
     env:
       TAG: ${{ needs.version.outputs.tag }}
       RELEASE_TITLE: ${{ needs.version.outputs.release_title }}
-      ARTIFACT_NAME: ${{ needs.version.outputs.artifact_name }}
+      WIN_ARTIFACT: ${{ needs.version.outputs.artifact_name }}
+      LINUX_ARTIFACT: ${{ needs.version.outputs.artifact_name_linux }}
 
     steps:
       - name: Download Windows build
         uses: actions/download-artifact@v8
         with:
           name: ${{ needs.version.outputs.artifact_name }}
-          path: release
+          path: release/windows
 
-      - name: Package release asset
-        shell: pwsh
-        run: Compress-Archive -Path release/* -DestinationPath "$($env:ARTIFACT_NAME).zip" -Force
+      - name: Download Linux build
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.version.outputs.artifact_name_linux }}.tar.gz
+          path: release/linux-artifact
+
+      - name: Package release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip
+          mkdir -p release/linux
+          tar -xzf "release/linux-artifact/${LINUX_ARTIFACT}.tar.gz" -C release/linux
+          chmod +x release/linux/main
+          (cd release/windows && zip -qr "../${WIN_ARTIFACT}.zip" .)
+          (cd release/linux && zip -qr "../${LINUX_ARTIFACT}.zip" .)
+          ls -l release/*.zip
 
       - name: Create GitHub Release
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
-          $tag = $env:TAG
-          $asset = "$($env:ARTIFACT_NAME).zip"
-          gh release view $tag --repo "$env:GITHUB_REPOSITORY" 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release $tag already exists. Skipping."
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Skipping."
             exit 0
-          }
-          if ([string]::IsNullOrWhiteSpace($env:RELEASE_NOTES)) {
-            gh release create $tag $asset `
-              --repo "$env:GITHUB_REPOSITORY" `
-              --target "$env:GITHUB_SHA" `
-              --title "$env:RELEASE_TITLE" `
+          fi
+          if [[ -z "${RELEASE_NOTES:-}" ]]; then
+            gh release create "$TAG" \
+              "release/${WIN_ARTIFACT}.zip" \
+              "release/${LINUX_ARTIFACT}.zip" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$RELEASE_TITLE" \
               --generate-notes
-          } else {
-            $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
-            Set-Content -Path $notesFile -Value $env:RELEASE_NOTES -Encoding utf8
-            gh release create $tag $asset `
-              --repo "$env:GITHUB_REPOSITORY" `
-              --target "$env:GITHUB_SHA" `
-              --title "$env:RELEASE_TITLE" `
-              --notes-file $notesFile
-          }
-          exit $LASTEXITCODE
+          else
+            notes_file="$RUNNER_TEMP/release-notes.md"
+            printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+            gh release create "$TAG" \
+              "release/${WIN_ARTIFACT}.zip" \
+              "release/${LINUX_ARTIFACT}.zip" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$RELEASE_TITLE" \
+              --notes-file "$notes_file"
+          fi
