@@ -1,0 +1,10 @@
+{"custom_font":{
+               "enable":false,
+               "path":"path/to/font"
+               },
+ "student_data":{
+                "1":"张三",
+                "2":"李四",
+                "3":"王五"
+                }
+}
